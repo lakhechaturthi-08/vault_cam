@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloakLens — Phone &amp; Laptop Folder Links</title>
+  <style>
+    :root {
+      --bg: #070a0d;
+      --surface: #10161d;
+      --border: #222e3a;
+      --primary: #10b981;
+      --primary-bright: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { margin: 0 0 22px; color: var(--muted); font-size: 13.5px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 15.5px; color: var(--primary-bright); }
+    .card p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #070a0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .link-row code {
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--text);
+    }
+    .btn {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: none;
+      background: var(--primary);
+      color: #031a12;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-sec {
+      background: #17202a;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>CloakLens — Direct Phone &amp; Laptop Links</h1>
+    <p class="sub">Saved inside your <code>Vault cam</code> folder. Use whichever matches where you copied the folder.</p>
+
+    <div class="card">
+      <h2>1. Open Directly From Your Android Phone Folder</h2>
+      <p>Copy <strong>CloakLens-Phone.html</strong> (or the whole <strong>Vault cam</strong> folder) onto your phone's internal storage, then paste one of these folder links into Chrome on your phone (and bookmark it to your Home Screen):</p>
+
+      <div class="link-row">
+        <code id="l1">file:///storage/emulated/0/Download/Vault%20cam/CloakLens-Phone.html</code>
+        <button class="btn" onclick="copyText('l1', this)">Copy</button>
+      </div>
+      <div class="link-row">
+        <code id="l2">file:///storage/emulated/0/Download/CloakLens-Phone.html</code>
+        <button class="btn" onclick="copyText('l2', this)">Copy</button>
+      </div>
+      <div class="link-row">
+        <code id="l3">file:///storage/emulated/0/Documents/Vault%20cam/CloakLens-Phone.html</code>
+        <button class="btn" onclick="copyText('l3', this)">Copy</button>
+      </div>
+      <div class="link-row">
+        <code id="l4">file:///storage/emulated/0/Vault%20cam/CloakLens-Phone.html</code>
+        <button class="btn" onclick="copyText('l4', this)">Copy</button>
+      </div>
+      <p style="margin-top:10px;font-size:12px">
+        Note: Opening via Chrome's <code>file:///storage/emulated/0/...</code> address keeps your vault storage persistent. Some Android browsers restrict camera on <code>file://</code>; if your phone's Chrome blocks live camera on <code>file://</code>, use option 2 below for full HTTPS camera + video + installable icon.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. Instant Installable Phone Link (HTTPS — Full Camera, Video &amp; Home Screen Icon)</h2>
+      <p>Upload <strong>web-app-bundle.zip</strong> (or the <strong>web-app/</strong> folder) to Netlify Drop to get a private HTTPS link that installs directly onto your phone Home Screen. All photos &amp; videos stay encrypted inside your phone's local storage — nothing is ever uploaded.</p>
+      <div class="link-row">
+        <code>https://app.netlify.com/drop</code>
+        <a class="btn" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Open Netlify Drop</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Open Directly on This Laptop</h2>
+      <p>Double-click <strong>Start CloakLens.bat</strong> inside the <code>Vault cam</code> folder, or open the standalone file directly:</p>
+      <div class="link-row">
+        <code>http://localhost:8080</code>
+        <a class="btn" href="http://localhost:8080">Open Local App</a>
+      </div>
+      <div class="link-row">
+        <code>CloakLens-Phone.html (Standalone File)</code>
+        <a class="btn btn-sec" href="./CloakLens-Phone.html">Open Standalone</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyText(id, btn) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1500);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

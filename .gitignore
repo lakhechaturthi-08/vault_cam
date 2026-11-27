@@ -1,0 +1,19 @@
+# Old prototype reference file containing embedded Firebase config/token
+index.html.html
+
+# Android Studio / Gradle build outputs
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/.idea/
+*.iml
+*.apk
+*.aab
+
+# Local bundles / OS / Python cache
+web-app-bundle.zip
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CloakLens — Encrypted Private Camera &amp; Vault</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- First-Run PIN Onboarding Screen -->
+  <section id="setupScreen" class="lock-screen hidden" aria-label="First-Run PIN Setup">
+    <div class="setup-card">
+      <div class="lock-badge">
+        <svg class="icon-svg" style="width:30px;height:30px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.36-7 11-3.95-1.64-7-6.03-7-11V6l7-3z" />
+          <circle cx="12" cy="11" r="2.5" />
+        </svg>
+      </div>
+      <h1 class="lock-title">Welcome to CloakLens</h1>
+      <p class="setup-sub">
+        Create a personal PIN so only you can access your photos &amp; videos. Media stays AES-256 encrypted inside this app — never saved to your Gallery or Google Photos.
+      </p>
+
+      <div class="setup-form">
+        <label class="field-label" for="setupPinInput">Create PIN (4–6 digits)</label>
+        <input id="setupPinInput" class="text-field setup-input" type="password" inputmode="numeric" maxlength="6" placeholder="Enter 4–6 digit PIN" autocomplete="new-password" />
+
+        <label class="field-label" for="setupPinConfirmInput" style="margin-top:10px">Confirm PIN</label>
+        <input id="setupPinConfirmInput" class="text-field setup-input" type="password" inputmode="numeric" maxlength="6" placeholder="Re-enter PIN" autocomplete="new-password" />
+
+        <p id="setupErrorText" class="setup-error hidden"></p>
+
+        <button type="button" id="setupSavePinBtn" class="btn-primary setup-primary-btn">
+          Lock Vault with PIN &amp; Enter
+        </button>
+        <button type="button" id="setupSkipBtn" class="setup-skip-btn">
+          Skip for now (set PIN later in Settings)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lock Screen -->
+  <section id="lockScreen" class="lock-screen hidden" aria-label="Vault Lock">
+    <div class="lock-card">
+      <div class="lock-badge">
+        <svg class="icon-svg" style="width:30px;height:30px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.36-7 11-3.95-1.64-7-6.03-7-11V6l7-3z" />
+          <circle cx="12" cy="11" r="2.5" />
+        </svg>
+      </div>
+      <h1 class="lock-title">CloakLens Locked</h1>
+      <p id="lockSubtitle" class="lock-sub">Enter your PIN to decrypt vault</p>
+
+      <div id="pinDots" class="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <div class="pin-pad">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" id="biometricUnlockBtn" class="pin-key bio hidden" title="Fingerprint / Biometric Unlock">
+          <svg class="icon-svg" style="width:24px;height:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+          </svg>
+        </button>
+        <button type="button" id="pinClearBtn" class="pin-key muted">Clear</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" id="pinBackBtn" class="pin-key muted" aria-label="Backspace">⌫</button>
+      </div>
+      <p class="lock-hint">Tip: On laptop, you can type your PIN on your keyboard.</p>
+    </div>
+  </section>
+
+  <!-- Drag & Drop Overlay (Laptop/Desktop) -->
+  <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-card">
+      <div class="empty-badge" style="margin-bottom:12px">
+        <svg class="icon-svg" style="width:28px;height:28px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+        </svg>
+      </div>
+      <h3>Drop Photos or Videos to Encrypt</h3>
+      <p>Files are encrypted with AES-256-GCM directly into your private vault.</p>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div id="normalHeader" class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.36-7 11-3.95-1.64-7-6.03-7-11V6l7-3z" />
+            <circle cx="12" cy="11" r="2.2" />
+          </svg>
+        </div>
+        <div style="min-width:0">
+          <h1 class="brand-title">CloakLens</h1>
+          <p id="storageBadge" class="brand-sub">AES-GCM Private Vault • 0 items (0 KB)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="installPwaBtn" class="pill-btn accent-pill hidden" title="Install App on Phone or Laptop">⬇ Install App</button>
+        <button type="button" id="setPinPromptBtn" class="pill-btn warn-pill hidden" title="Protect vault with PIN">Set PIN</button>
+        <button type="button" id="lockNowBtn" class="icon-btn accent hidden" title="Lock Vault (L)">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 018 0v4" />
+          </svg>
+        </button>
+        <button type="button" id="settingsBtn" class="icon-btn" title="Vault Settings">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="selectionHeader" class="selection-bar hidden">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button type="button" id="clearSelectionBtn" class="icon-btn" aria-label="Cancel selection">✕</button>
+        <strong id="selectionCount" style="font-size:15px">0 selected</strong>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="batchFavBtn" class="icon-btn" title="Favorite selected">♥</button>
+        <button type="button" id="batchMoveBtn" class="pill-btn" title="Move to Album">Move</button>
+        <button type="button" id="batchDeleteBtn" class="icon-btn danger" title="Delete selected">🗑</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Gallery -->
+  <main class="main-container">
+    <div id="insecureBanner" class="insecure-banner hidden">
+      <strong>Limited Browser Security Context:</strong> Open via <code>https://</code> or <code>http://localhost</code> for Camera, Video, and hardware-backed AES-GCM encryption.
+    </div>
+
+    <div class="search-wrap">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.35-4.35" />
+      </svg>
+      <input id="searchInput" class="search-input" type="search" placeholder="Search private notes, albums, or dates..." />
+    </div>
+
+    <div id="filterRow" class="chips-row">
+      <button type="button" class="chip active" data-filter="all">All</button>
+      <button type="button" class="chip" data-filter="photos">Photos</button>
+      <button type="button" class="chip" data-filter="videos">Videos</button>
+      <button type="button" class="chip" data-filter="favorites">Favorites</button>
+      <button type="button" class="chip" data-filter="camera">Camera</button>
+      <button type="button" class="chip" data-filter="imported">Imported</button>
+      <button type="button" id="toggleSelectModeBtn" class="chip" style="margin-left:auto">Select</button>
+    </div>
+
+    <div id="albumRow" class="chips-row"></div>
+
+    <section id="emptyState" class="empty-state">
+      <div class="empty-badge">
+        <svg class="icon-svg" style="width:26px;height:26px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 018 0v4" />
+        </svg>
+      </div>
+      <h2 id="emptyTitle">Your private vault is empty</h2>
+      <p id="emptyDesc">
+        Photos &amp; videos captured inside CloakLens are AES-256-GCM encrypted in private app storage — completely hidden from your phone Gallery, Windows Pictures, and Google Photos.
+      </p>
+      <div class="btn-row">
+        <button type="button" id="emptyCameraBtn" class="btn-primary">Take Photo / Shoot Video</button>
+        <button type="button" id="emptyImportBtn" class="btn-secondary">Import Photos / Videos</button>
+      </div>
+      <p class="desktop-drop-hint">On laptop: you can also drag &amp; drop photos or videos right onto this window.</p>
+    </section>
+
+    <section id="photoGrid" class="photo-grid"></section>
+  </main>
+
+  <!-- Floating Bottom Action Bar -->
+  <nav id="bottomDock" class="bottom-dock">
+    <button type="button" id="openCameraBtn" class="btn-primary">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+        <circle cx="12" cy="13" r="4" />
+      </svg>
+      Private Camera
+    </button>
+    <button type="button" id="importFilesBtn" class="btn-secondary">+ Import</button>
+    <input id="fileImportInput" type="file" accept="image/*,video/*" multiple class="hidden" />
+  </nav>
+
+  <!-- In-App Camera Modal (Photo & Video) -->
+  <section id="cameraModal" class="fullscreen-overlay hidden" aria-label="Private Camera">
+    <div class="camera-top">
+      <button type="button" id="closeCameraBtn" class="icon-btn" aria-label="Close camera">✕</button>
+
+      <div class="camera-top-center">
+        <select id="cameraAlbumSelect" class="camera-album-select" aria-label="Target album">
+          <option value="">Encrypted • Vault Root</option>
+        </select>
+        <select id="cameraDeviceSelect" class="camera-album-select hidden" aria-label="Select camera"></select>
+        <div id="recBadge" class="rec-badge hidden">
+          <span class="rec-dot"></span>
+          <span id="recTimerText">00:00</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button type="button" id="micToggleBtn" class="icon-btn hidden" title="Toggle Microphone">🎤</button>
+        <button type="button" id="timerToggleBtn" class="pill-btn" title="Self-timer">⏱ Off</button>
+        <button type="button" id="torchToggleBtn" class="icon-btn hidden" title="Flash / Torch">⚡</button>
+        <button type="button" id="gridToggleBtn" class="icon-btn" title="Rule-of-thirds grid">⊞</button>
+      </div>
+    </div>
+
+    <div class="camera-stage">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div id="cameraGridOverlay" class="camera-grid hidden">
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+      </div>
+      <div id="countdownDisplay" class="camera-countdown hidden"></div>
+      <div id="flashOverlay" class="flash-overlay"></div>
+
+      <div id="cameraFallback" class="camera-fallback hidden">
+        <h3 style="margin:0 0 8px">Live Camera Unavailable</h3>
+        <p id="cameraErrorMsg" style="margin:0 0 18px;font-size:13px;color:var(--muted);max-width:340px;line-height:1.5">
+          Grant camera access over HTTPS or localhost so CloakLens can capture photos &amp; videos directly into its encrypted vault without touching your system gallery.
+        </p>
+        <div class="btn-row">
+          <button type="button" id="retryCameraBtn" class="btn-primary">Retry Camera</button>
+          <button type="button" id="fallbackImportBtn" class="btn-secondary">Import File Instead</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="camera-bottom">
+      <div class="mode-switcher" role="tablist" aria-label="Capture mode">
+        <button type="button" id="modePhotoBtn" class="mode-btn active" role="tab" aria-selected="true">Photo</button>
+        <button type="button" id="modeVideoBtn" class="mode-btn" role="tab" aria-selected="false">Video</button>
+      </div>
+
+      <div class="zoom-bar">
+        <span>1x</span>
+        <input id="cameraZoomRange" type="range" min="1" max="3" step="0.1" value="1" />
+        <span id="zoomLabel">1.0x</span>
+      </div>
+
+      <div class="shutter-row">
+        <button type="button" id="flipCameraBtn" class="icon-btn" style="width:48px;height:48px;border-radius:50%" title="Switch camera">↻</button>
+        <button type="button" id="pauseRecBtn" class="icon-btn hidden" style="width:48px;height:48px;border-radius:50%" title="Pause / Resume recording">❚❚</button>
+        <button type="button" id="shutterBtn" class="shutter-btn" aria-label="Take photo"><span></span></button>
+        <button type="button" id="lastThumbPreview" class="last-thumb" title="View last item">0</button>
+      </div>
+    </div>
+    <canvas id="captureCanvas" class="hidden"></canvas>
+  </section>
+
+  <!-- Media Viewer Lightbox (Photos & Videos) -->
+  <section id="viewerModal" class="fullscreen-overlay hidden" aria-label="Media Viewer">
+    <div class="viewer-top">
+      <button type="button" id="closeViewerBtn" class="icon-btn" aria-label="Back">←</button>
+      <div class="viewer-info">
+        <h3 id="viewerDate"></h3>
+        <p id="viewerMeta"></p>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="viewerFavBtn" class="icon-btn" title="Favorite (F)">♡</button>
+        <button type="button" id="viewerMoveBtn" class="pill-btn" title="Move album">Album</button>
+        <button type="button" id="viewerDownloadBtn" class="icon-btn" title="Export decrypted copy">⬇</button>
+        <button type="button" id="viewerDeleteBtn" class="icon-btn danger" title="Delete">🗑</button>
+      </div>
+    </div>
+
+    <div class="viewer-stage">
+      <button type="button" id="prevPhotoBtn" class="nav-arrow prev" aria-label="Previous">‹</button>
+      <img id="viewerImg" src="" alt="Private encrypted photo" class="hidden" />
+      <video id="viewerVideo" controls playsinline preload="metadata" class="hidden"></video>
+      <button type="button" id="nextPhotoBtn" class="nav-arrow next" aria-label="Next">›</button>
+    </div>
+
+    <div class="viewer-bottom">
+      <input id="viewerNoteInput" type="text" placeholder="Add a private note to this item..." />
+      <button type="button" id="saveNoteBtn" class="btn-primary">Save</button>
+    </div>
+  </section>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Vault Security &amp; Settings</h2>
+        <button type="button" id="closeSettingsBtn" class="icon-btn">✕</button>
+      </div>
+
+      <div class="setting-box">
+        <h3>PIN Lock (4–6 digits)</h3>
+        <p id="pinStatusText">No PIN set (vault opens automatically)</p>
+        <div class="field-row">
+          <input id="newPinInput" class="text-field" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 digit PIN" />
+          <button type="button" id="setPinBtn" class="btn-primary">Set PIN</button>
+          <button type="button" id="removePinBtn" class="btn-secondary hidden">Remove</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-row">
+          <div>
+            <h3>Fingerprint / Device Biometrics</h3>
+            <p id="bioStatusText" style="margin:0">Uses fingerprint, face unlock, or Windows Hello over HTTPS/localhost.</p>
+          </div>
+          <button type="button" id="toggleBioBtn" class="pill-btn">Enable</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <h3>Auto-Lock on Background</h3>
+        <p>Locks &amp; clears decrypted photos/videos from RAM when switching apps or tabs.</p>
+        <select id="autoLockSelect" class="text-field" style="width:100%">
+          <option value="0">Immediately on background</option>
+          <option value="30">After 30 seconds</option>
+          <option value="120">After 2 minutes</option>
+          <option value="-1">Manual lock only</option>
+        </select>
+      </div>
+
+      <div class="setting-box">
+        <h3>Manage Albums</h3>
+        <p>Delete a custom album (items remain safely in Vault Root).</p>
+        <div id="settingsAlbumList"></div>
+      </div>
+
+      <div class="setting-box">
+        <h3>Transfer &amp; Encrypted Backup (.cloak)</h3>
+        <p>Export an AES-256 password-encrypted <code>.cloak</code> bundle containing your photos, videos, and albums to transfer between phone &amp; laptop (works with both the Web App and Android App).</p>
+        <div class="field-row" style="flex-wrap:wrap">
+          <button type="button" id="exportBackupBtn" class="btn-secondary">Export Encrypted (.cloak)</button>
+          <button type="button" id="importBackupBtn" class="btn-secondary">Restore Backup</button>
+          <input id="backupFileInput" type="file" accept=".cloak,.json,application/octet-stream" class="hidden" />
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <h3>Privacy &amp; Storage Isolation</h3>
+        <p id="privacyInfoText" style="margin:0">
+          All photos &amp; videos stay encrypted inside this app's local IndexedDB on this device. Nothing is written to your Phone Gallery, DCIM, Windows Pictures, or Google Photos.
+        </p>
+      </div>
+
+      <div class="danger-box">
+        <div>
+          <strong style="font-size:13.5px;color:var(--danger)">Wipe Entire Vault</strong>
+          <p style="margin:3px 0 0;font-size:11.5px;color:var(--muted)">Permanently delete all encrypted photos, videos &amp; albums.</p>
+        </div>
+        <button type="button" id="wipeAllBtn" class="btn-danger">Wipe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Prompt / Confirm Modal -->
+  <div id="dialogModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:360px">
+      <div class="modal-header">
+        <h3 id="dialogTitle">Confirm</h3>
+      </div>
+      <p id="dialogMessage" style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5"></p>
+      <input id="dialogInput" class="text-field hidden" style="width:100%;margin-bottom:14px" />
+      <select id="dialogSelect" class="text-field hidden" style="width:100%;margin-bottom:14px"></select>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" id="dialogCancelBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="dialogOkBtn" class="btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
